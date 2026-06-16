@@ -183,6 +183,8 @@
   <a href="#strings">Strings</a>
   <a href="#pointeurs">Pointeurs</a>
   <a href="#exceptions">Exceptions</a>
+  <a href="#templates">Templates</a>
+  <a href="#operateurs">Surcharge d'opérateurs</a>
 
   <div class="nav-section">Design Patterns</div>
   <a href="#singleton">1. Singleton</a>
@@ -383,6 +385,204 @@ int main() {
   <div class="info-box ok-box">
     <strong>Règles :</strong> tous les attributs sont <code>private</code>. Getters marqués <code>const</code>. Setters valident avant de modifier. Préfixe <code>_</code> pour les membres privés.
   </div>
+
+  <h3>Encapsulation RAII — &lt;dlfcn.h&gt;</h3>
+  <p class="section-desc" style="margin-bottom:0.75rem">
+    Encapsuler <code>dlopen</code> / <code>dlclose</code> / <code>dlsym</code> dans une classe garantit que le handle n'est jamais oublié, même sur exception.
+  </p>
+  <div class="code-label">DynLib.hpp — encapsulation complète de dlfcn.h</div>
+<pre><code class="language-cpp">#include &lt;dlfcn.h&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+
+class DynLib {
+public:
+    // ── Acquisition dans le constructeur ─────────────────────────────
+    explicit DynLib(const std::string& path) : _path(path) {
+        _handle = dlopen(path.c_str(), RTLD_LAZY);
+        if (!_handle)
+            throw std::runtime_error("dlopen failed: " + std::string(dlerror()));
+    }
+
+    // ── Libération garantie dans le destructeur ───────────────────────
+    ~DynLib() {
+        if (_handle)
+            dlclose(_handle);
+    }
+
+    // ── Pas de copie — un handle = un propriétaire ───────────────────
+    DynLib(const DynLib&)            = delete;
+    DynLib& operator=(const DynLib&) = delete;
+
+    // ── Move autorisé ─────────────────────────────────────────────────
+    DynLib(DynLib&& other) noexcept
+        : _handle(other._handle), _path(std::move(other._path)) {
+        other._handle = nullptr; // évite le double dlclose
+    }
+    DynLib& operator=(DynLib&& other) noexcept {
+        if (this != &other) {
+            if (_handle) dlclose(_handle);
+            _handle = other._handle;
+            _path   = std::move(other._path);
+            other._handle = nullptr;
+        }
+        return *this;
+    }
+
+    // ── Récupérer un symbole typé ─────────────────────────────────────
+    template&lt;typename T&gt;
+    T getSymbol(const std::string& name) const {
+        dlerror(); // vider les erreurs précédentes
+        void* sym = dlsym(_handle, name.c_str());
+        const char* err = dlerror();
+        if (err)
+            throw std::runtime_error("dlsym(\"" + name + "\") failed: " + err);
+        return reinterpret_cast&lt;T&gt;(sym);
+    }
+
+    const std::string& getPath() const { return _path; }
+
+private:
+    void*       _handle = nullptr;
+    std::string _path;
+};
+
+// ── Utilisation (Arcade) ──────────────────────────────────────────────
+#include &lt;iostream&gt;
+
+class IDisplay {
+public:
+    virtual ~IDisplay() = default;
+    virtual void render() = 0;
+};
+
+int main() {
+    try {
+        DynLib lib("./lib/arcade_ncurses.so");
+
+        // Récupérer la factory function exposée par la lib
+        using CreateFn  = IDisplay*(*)();
+        using DestroyFn = void(*)(IDisplay*);
+
+        auto create  = lib.getSymbol&lt;CreateFn&gt;("createDisplay");
+        auto destroy = lib.getSymbol&lt;DestroyFn&gt;("destroyDisplay");
+
+        IDisplay* display = create();
+        display-&gt;render();
+        destroy(display);
+
+        // lib est détruite ici → dlclose() appelé automatiquement
+    } catch (const std::exception& e) {
+        std::cerr &lt;&lt; e.what() &lt;&lt; "\n";
+        return 84;
+    }
+}
+</code></pre>
+
+  <h3>Encapsulation RAII — &lt;dirent.h&gt;</h3>
+  <p class="section-desc" style="margin-bottom:0.75rem">
+    Encapsuler <code>opendir</code> / <code>closedir</code> / <code>readdir</code> pour lister les fichiers d'un répertoire (ex: scanner <code>./lib/</code> pour trouver les <code>.so</code>).
+  </p>
+  <div class="code-label">Directory.hpp — encapsulation complète de dirent.h</div>
+<pre><code class="language-cpp">#include &lt;dirent.h&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;algorithm&gt;
+
+class Directory {
+public:
+    // ── Acquisition : ouverture du répertoire ─────────────────────────
+    explicit Directory(const std::string& path) : _path(path) {
+        _dir = opendir(path.c_str());
+        if (!_dir)
+            throw std::runtime_error("opendir failed: " + path);
+    }
+
+    // ── Libération garantie dans le destructeur ───────────────────────
+    ~Directory() {
+        if (_dir)
+            closedir(_dir);
+    }
+
+    // ── Pas de copie ──────────────────────────────────────────────────
+    Directory(const Directory&)            = delete;
+    Directory& operator=(const Directory&) = delete;
+
+    // ── Lister tous les fichiers correspondant à un suffixe ───────────
+    std::vector&lt;std::string&gt; getFiles(const std::string& suffix = "") const {
+        std::vector&lt;std::string&gt; result;
+        struct dirent* entry;
+
+        // Rembobiner au début à chaque appel
+        rewinddir(_dir);
+
+        while ((entry = readdir(_dir)) != nullptr) {
+            std::string name(entry-&gt;d_name);
+
+            // Ignorer . et ..
+            if (name == "." || name == "..")
+                continue;
+
+            // Filtrer par suffixe si demandé
+            if (!suffix.empty()) {
+                if (name.size() &lt; suffix.size())
+                    continue;
+                if (name.substr(name.size() - suffix.size()) != suffix)
+                    continue;
+            }
+            result.push_back(_path + "/" + name);
+        }
+        std::sort(result.begin(), result.end());
+        return result;
+    }
+
+    // ── Vérifier si un fichier existe dans le répertoire ─────────────
+    bool contains(const std::string& filename) const {
+        struct dirent* entry;
+        rewinddir(_dir);
+        while ((entry = readdir(_dir)) != nullptr) {
+            if (std::string(entry-&gt;d_name) == filename)
+                return true;
+        }
+        return false;
+    }
+
+private:
+    std::string _path;
+    DIR*        _dir = nullptr;
+};
+
+// ── Utilisation (Arcade — scanner ./lib/) ────────────────────────────
+#include &lt;iostream&gt;
+
+int main() {
+    try {
+        Directory libDir("./lib");
+
+        // Récupérer toutes les libs graphiques
+        auto graphicals = libDir.getFiles(".so");
+        std::cout &lt;&lt; "Libs trouvées:\n";
+        for (const auto& path : graphicals)
+            std::cout &lt;&lt; "  " &lt;&lt; path &lt;&lt; "\n";
+
+        // Vérifier qu'une lib spécifique existe
+        if (!libDir.contains("arcade_ncurses.so"))
+            throw std::runtime_error("arcade_ncurses.so manquant dans ./lib/");
+
+        // Directory détruite ici → closedir() appelé automatiquement
+    } catch (const std::exception& e) {
+        std::cerr &lt;&lt; e.what() &lt;&lt; "\n";
+        return 84;
+    }
+}
+</code></pre>
+
+  <table>
+    <tr><th>Lib C</th><th>Fonctions encapsulées</th><th>Acquisition</th><th>Libération RAII</th></tr>
+    <tr><td>&lt;dlfcn.h&gt;</td><td>dlopen, dlsym, dlclose, dlerror</td><td>constructeur DynLib</td><td>~DynLib → dlclose</td></tr>
+    <tr><td>&lt;dirent.h&gt;</td><td>opendir, readdir, rewinddir, closedir</td><td>constructeur Directory</td><td>~Directory → closedir</td></tr>
+  </table>
 </section>
 
 <hr>
@@ -1858,6 +2058,436 @@ int main() {
     // compute(1,0) = 0
 }
 </code></pre>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  TEMPLATES                                             -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="templates">
+  <div class="section-badge badge-core">Fondamental</div>
+  <h2>Templates</h2>
+  <p class="section-desc">
+    Les templates permettent d'écrire du code générique qui fonctionne avec n'importe quel type, résolu à la compilation. Zéro coût à l'exécution — le compilateur génère le code pour chaque type utilisé.
+  </p>
+
+  <h3>Fonction template</h3>
+  <div class="code-label">function_template.cpp</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+
+// T est déduit automatiquement à l'appel
+template&lt;typename T&gt;
+T clamp(T value, T min, T max) {
+    if (value &lt; min) return min;
+    if (value &gt; max) return max;
+    return value;
+}
+
+// Plusieurs paramètres de type
+template&lt;typename T, typename U&gt;
+auto add(T a, U b) -&gt; decltype(a + b) {
+    return a + b;
+}
+
+int main() {
+    std::cout &lt;&lt; clamp(150, 0, 255)   &lt;&lt; "\n"; // int    → 150
+    std::cout &lt;&lt; clamp(1.8f, 0.f, 1.f) &lt;&lt; "\n"; // float  → 1.0
+    std::cout &lt;&lt; add(3, 4.5)           &lt;&lt; "\n"; // int+double → 7.5
+}
+</code></pre>
+
+  <h3>Classe template — conteneur générique</h3>
+  <div class="code-label">class_template.cpp</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+
+// Stack générique — fonctionne avec int, string, IComponent*, etc.
+template&lt;typename T&gt;
+class Stack {
+public:
+    void push(const T& val) {
+        _data.push_back(val);
+    }
+    void pop() {
+        if (empty())
+            throw std::underflow_error("Stack is empty");
+        _data.pop_back();
+    }
+    const T& top() const {
+        if (empty())
+            throw std::underflow_error("Stack is empty");
+        return _data.back();
+    }
+    bool   empty() const { return _data.empty(); }
+    size_t size()  const { return _data.size(); }
+
+private:
+    std::vector&lt;T&gt; _data;
+};
+
+int main() {
+    Stack&lt;int&gt; ints;
+    ints.push(10);
+    ints.push(20);
+    ints.push(30);
+    std::cout &lt;&lt; ints.top() &lt;&lt; "\n"; // 30
+    ints.pop();
+    std::cout &lt;&lt; ints.top() &lt;&lt; "\n"; // 20
+
+    Stack&lt;std::string&gt; words;
+    words.push("simulate");
+    words.push("display");
+    std::cout &lt;&lt; words.top() &lt;&lt; "\n"; // display
+}
+</code></pre>
+
+  <h3>Template avec type non-typé (valeur)</h3>
+<pre><code class="language-cpp">// Tableau de taille fixe connue à la compilation
+template&lt;typename T, std::size_t N&gt;
+class FixedArray {
+public:
+    T&       operator[](std::size_t i)       { return _data[i]; }
+    const T& operator[](std::size_t i) const { return _data[i]; }
+    constexpr std::size_t size() const { return N; }
+
+private:
+    T _data[N];
+};
+
+int main() {
+    FixedArray&lt;float, 3&gt; vec; // vecteur 3D — taille connue à la compilation
+    vec[0] = 1.0f;
+    vec[1] = 2.0f;
+    vec[2] = 3.0f;
+    std::cout &lt;&lt; vec.size() &lt;&lt; "\n"; // 3
+}
+</code></pre>
+
+  <h3>Template dans les projets — DynLib::getSymbol</h3>
+  <div class="code-label">dynlib_template.cpp</div>
+<pre><code class="language-cpp">#include &lt;dlfcn.h&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+
+class DynLib {
+public:
+    explicit DynLib(const std::string& path) {
+        _handle = dlopen(path.c_str(), RTLD_LAZY);
+        if (!_handle) throw std::runtime_error(dlerror());
+    }
+    ~DynLib() { if (_handle) dlclose(_handle); }
+
+    // Template : le type de pointeur de fonction est paramétrable
+    // Appel : lib.getSymbol&lt;IDisplay*(*)()&gt;("createDisplay")
+    //         lib.getSymbol&lt;void(*)(IDisplay*)&gt;("destroyDisplay")
+    template&lt;typename FnPtr&gt;
+    FnPtr getSymbol(const std::string& name) const {
+        dlerror();
+        void* sym = dlsym(_handle, name.c_str());
+        const char* err = dlerror();
+        if (err) throw std::runtime_error("dlsym(\"" + name + "\"): " + err);
+        return reinterpret_cast&lt;FnPtr&gt;(sym);
+    }
+
+private:
+    void* _handle = nullptr;
+};
+
+// Utilisation
+struct IDisplay { virtual ~IDisplay() = default; virtual void render() = 0; };
+
+int main() {
+    DynLib lib("./lib/arcade_ncurses.so");
+
+    auto create  = lib.getSymbol&lt;IDisplay*(*)()&gt;       ("createDisplay");
+    auto destroy = lib.getSymbol&lt;void(*)(IDisplay*)&gt;   ("destroyDisplay");
+
+    IDisplay* d = create();
+    d-&gt;render();
+    destroy(d);
+}
+</code></pre>
+
+  <h3>Spécialisation de template</h3>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+// Template générique
+template&lt;typename T&gt;
+void print(const T& val) {
+    std::cout &lt;&lt; "valeur: " &lt;&lt; val &lt;&lt; "\n";
+}
+
+// Spécialisation pour bool — comportement différent
+template&lt;&gt;
+void print&lt;bool&gt;(const bool& val) {
+    std::cout &lt;&lt; "bool: " &lt;&lt; (val ? "true" : "false") &lt;&lt; "\n";
+}
+
+// Spécialisation pour const char*
+template&lt;&gt;
+void print&lt;const char*&gt;(const char* const& val) {
+    std::cout &lt;&lt; "chaine: \"" &lt;&lt; val &lt;&lt; "\"\n";
+}
+
+int main() {
+    print(42);        // valeur: 42
+    print(3.14);      // valeur: 3.14
+    print(true);      // bool: true
+    print("bonjour"); // chaine: "bonjour"
+}
+</code></pre>
+
+  <table>
+    <tr><th>Syntaxe</th><th>Description</th></tr>
+    <tr><td>template&lt;typename T&gt;</td><td>paramètre de type générique</td></tr>
+    <tr><td>template&lt;class T&gt;</td><td>identique à typename</td></tr>
+    <tr><td>template&lt;typename T, size_t N&gt;</td><td>type + valeur non-typée</td></tr>
+    <tr><td>template&lt;&gt;</td><td>spécialisation explicite</td></tr>
+    <tr><td>auto f() -&gt; decltype(x)</td><td>type de retour déduit</td></tr>
+  </table>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  SURCHARGE D'OPERATEURS                                -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="operateurs">
+  <div class="section-badge badge-core">Fondamental</div>
+  <h2>Surcharge d'opérateurs</h2>
+  <p class="section-desc">
+    Redéfinir le comportement des opérateurs C++ (<code>+</code>, <code>==</code>, <code>&lt;&lt;</code>, <code>[]</code>...) pour ses propres classes. Rend le code naturel et lisible.
+  </p>
+
+  <h3>Vec3 — Raytracer (opérateurs arithmétiques + comparaison)</h3>
+  <div class="code-label">vec3.hpp</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;cmath&gt;
+
+struct Vec3 {
+    float x, y, z;
+
+    Vec3(float x = 0, float y = 0, float z = 0) : x(x), y(y), z(z) {}
+
+    // ── Opérateurs arithmétiques ──────────────────────────────────────
+    Vec3 operator+(const Vec3& o) const { return {x+o.x, y+o.y, z+o.z}; }
+    Vec3 operator-(const Vec3& o) const { return {x-o.x, y-o.y, z-o.z}; }
+    Vec3 operator*(float s)       const { return {x*s,   y*s,   z*s};   }
+    Vec3 operator/(float s)       const { return {x/s,   y/s,   z/s};   }
+    Vec3 operator-()              const { return {-x, -y, -z};           } // unaire
+
+    // ── Opérateurs d'assignation ──────────────────────────────────────
+    Vec3& operator+=(const Vec3& o) { x+=o.x; y+=o.y; z+=o.z; return *this; }
+    Vec3& operator-=(const Vec3& o) { x-=o.x; y-=o.y; z-=o.z; return *this; }
+    Vec3& operator*=(float s)       { x*=s;   y*=s;   z*=s;   return *this; }
+
+    // ── Comparaison ───────────────────────────────────────────────────
+    bool operator==(const Vec3& o) const { return x==o.x && y==o.y && z==o.z; }
+    bool operator!=(const Vec3& o) const { return !(*this == o); }
+
+    // ── Produit scalaire et vectoriel ─────────────────────────────────
+    float dot(const Vec3& o)   const { return x*o.x + y*o.y + z*o.z; }
+    Vec3  cross(const Vec3& o) const {
+        return { y*o.z - z*o.y, z*o.x - x*o.z, x*o.y - y*o.x };
+    }
+
+    // ── Longueur et normalisation ─────────────────────────────────────
+    float length()     const { return std::sqrt(dot(*this)); }
+    Vec3  normalized() const { return *this / length(); }
+
+    // ── Accès par index [0],[1],[2] ───────────────────────────────────
+    float&       operator[](int i)       { return i==0?x : i==1?y : z; }
+    const float& operator[](int i) const { return i==0?x : i==1?y : z; }
+
+    // ── Affichage (opérateur externe) ─────────────────────────────────
+    friend std::ostream& operator&lt;&lt;(std::ostream& os, const Vec3& v) {
+        return os &lt;&lt; "(" &lt;&lt; v.x &lt;&lt; ", " &lt;&lt; v.y &lt;&lt; ", " &lt;&lt; v.z &lt;&lt; ")";
+    }
+};
+
+// Commutativité : s * vec (ordre inversé)
+inline Vec3 operator*(float s, const Vec3& v) { return v * s; }
+
+int main() {
+    Vec3 a(1, 2, 3);
+    Vec3 b(4, 5, 6);
+
+    std::cout &lt;&lt; a + b         &lt;&lt; "\n"; // (5, 7, 9)
+    std::cout &lt;&lt; a * 2.0f      &lt;&lt; "\n"; // (2, 4, 6)
+    std::cout &lt;&lt; a.dot(b)      &lt;&lt; "\n"; // 32
+    std::cout &lt;&lt; a.length()    &lt;&lt; "\n"; // 3.74166
+    std::cout &lt;&lt; a.normalized()&lt;&lt; "\n"; // (0.267, 0.534, 0.801)
+    std::cout &lt;&lt; (a == b)      &lt;&lt; "\n"; // 0 (false)
+    std::cout &lt;&lt; a[0]          &lt;&lt; "\n"; // 1
+}
+</code></pre>
+
+  <h3>Tristate — NanoTekSpice (opérateurs logiques + flux)</h3>
+  <div class="code-label">tristate.hpp</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+
+enum class Tristate { False = 0, True = 1, Undefined = 2 };
+
+// ── Opérateurs logiques AND / OR / NOT avec état Undefined ───────────
+inline Tristate operator&(Tristate a, Tristate b) {
+    if (a == Tristate::False || b == Tristate::False) return Tristate::False;
+    if (a == Tristate::True  && b == Tristate::True)  return Tristate::True;
+    return Tristate::Undefined;
+}
+
+inline Tristate operator|(Tristate a, Tristate b) {
+    if (a == Tristate::True  || b == Tristate::True)  return Tristate::True;
+    if (a == Tristate::False && b == Tristate::False)  return Tristate::False;
+    return Tristate::Undefined;
+}
+
+inline Tristate operator^(Tristate a, Tristate b) {
+    if (a == Tristate::Undefined || b == Tristate::Undefined) return Tristate::Undefined;
+    return (a != b) ? Tristate::True : Tristate::False;
+}
+
+inline Tristate operator!(Tristate a) {
+    if (a == Tristate::True)  return Tristate::False;
+    if (a == Tristate::False) return Tristate::True;
+    return Tristate::Undefined;
+}
+
+// ── Opérateur de flux pour affichage ─────────────────────────────────
+inline std::ostream& operator&lt;&lt;(std::ostream& os, Tristate t) {
+    if (t == Tristate::True)  return os &lt;&lt; "1";
+    if (t == Tristate::False) return os &lt;&lt; "0";
+    return os &lt;&lt; "U";
+}
+
+// ── Conversion depuis char ('0', '1', 'U') ───────────────────────────
+inline Tristate tristateFrom(char c) {
+    if (c == '0') return Tristate::False;
+    if (c == '1') return Tristate::True;
+    if (c == 'U') return Tristate::Undefined;
+    throw std::invalid_argument(std::string("Invalid tristate char: ") + c);
+}
+
+int main() {
+    Tristate a = Tristate::True;
+    Tristate b = Tristate::Undefined;
+
+    std::cout &lt;&lt; (a &amp; b) &lt;&lt; "\n";  // U
+    std::cout &lt;&lt; (a | b) &lt;&lt; "\n";  // 1
+    std::cout &lt;&lt; (!a)    &lt;&lt; "\n";  // 0
+    std::cout &lt;&lt; (a ^ b) &lt;&lt; "\n";  // U
+
+    Tristate t = tristateFrom('1');
+    std::cout &lt;&lt; t &lt;&lt; "\n";         // 1
+}
+</code></pre>
+
+  <h3>Opérateur = (assignation) et comparaison complète</h3>
+  <div class="code-label">rule_of_five.cpp</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;cstring&gt;
+
+// Classe gérant une ressource — doit implémenter la Rule of Five
+class Buffer {
+public:
+    explicit Buffer(std::size_t size)
+        : _size(size), _data(new char[size]()) {}
+
+    // 1. Destructeur
+    ~Buffer() { delete[] _data; }
+
+    // 2. Constructeur de copie
+    Buffer(const Buffer& other)
+        : _size(other._size), _data(new char[other._size]) {
+        std::memcpy(_data, other._data, _size);
+    }
+
+    // 3. Opérateur d'assignation par copie
+    Buffer& operator=(const Buffer& other) {
+        if (this == &other) return *this; // auto-assignation
+        delete[] _data;
+        _size = other._size;
+        _data = new char[_size];
+        std::memcpy(_data, other._data, _size);
+        return *this;
+    }
+
+    // 4. Constructeur de déplacement
+    Buffer(Buffer&& other) noexcept
+        : _size(other._size), _data(other._data) {
+        other._data = nullptr;
+        other._size = 0;
+    }
+
+    // 5. Opérateur d'assignation par déplacement
+    Buffer& operator=(Buffer&& other) noexcept {
+        if (this == &other) return *this;
+        delete[] _data;
+        _data = other._data;
+        _size = other._size;
+        other._data = nullptr;
+        other._size = 0;
+        return *this;
+    }
+
+    // ── Opérateur d'accès ─────────────────────────────────────────────
+    char&       operator[](std::size_t i)       { return _data[i]; }
+    const char& operator[](std::size_t i) const { return _data[i]; }
+
+    // ── Comparaison ───────────────────────────────────────────────────
+    bool operator==(const Buffer& o) const {
+        return _size == o._size && std::memcmp(_data, o._data, _size) == 0;
+    }
+    bool operator!=(const Buffer& o) const { return !(*this == o); }
+    bool operator&lt;(const Buffer& o)  const { return _size &lt; o._size; }
+
+    // ── Affichage ─────────────────────────────────────────────────────
+    friend std::ostream& operator&lt;&lt;(std::ostream& os, const Buffer& b) {
+        return os &lt;&lt; "Buffer[" &lt;&lt; b._size &lt;&lt; "]";
+    }
+
+    std::size_t size() const { return _size; }
+
+private:
+    std::size_t _size;
+    char*       _data;
+};
+
+int main() {
+    Buffer a(16);
+    Buffer b = a;           // copie
+    Buffer c(32);
+    c = std::move(a);       // déplacement
+    std::cout &lt;&lt; b &lt;&lt; "\n"; // Buffer[16]
+    std::cout &lt;&lt; c &lt;&lt; "\n"; // Buffer[16]
+    std::cout &lt;&lt; (b == c)   &lt;&lt; "\n"; // 1 (true, même taille et contenu)
+}
+</code></pre>
+
+  <table>
+    <tr><th>Opérateur</th><th>Syntaxe membre</th><th>Retour conseillé</th></tr>
+    <tr><td>+ - * /</td><td>T operator+(const T&) const</td><td>T (nouvel objet)</td></tr>
+    <tr><td>+= -= *= /=</td><td>T& operator+=(const T&)</td><td>*this (référence)</td></tr>
+    <tr><td>== !=</td><td>bool operator==(const T&) const</td><td>bool</td></tr>
+    <tr><td>&lt; &gt; &lt;= &gt;=</td><td>bool operator&lt;(const T&) const</td><td>bool</td></tr>
+    <tr><td>[]</td><td>T& operator[](size_t i)</td><td>référence</td></tr>
+    <tr><td>&lt;&lt; (flux)</td><td>friend ostream& operator&lt;&lt;(ostream&, const T&)</td><td>ostream& (chaînage)</td></tr>
+    <tr><td>= (copie)</td><td>T& operator=(const T&)</td><td>*this</td></tr>
+    <tr><td>= (move)</td><td>T& operator=(T&&) noexcept</td><td>*this</td></tr>
+    <tr><td>- (unaire)</td><td>T operator-() const</td><td>T (nouvel objet)</td></tr>
+    <tr><td>++ (préfixe)</td><td>T& operator++()</td><td>*this</td></tr>
+    <tr><td>++ (postfixe)</td><td>T operator++(int)</td><td>copie avant incrémentation</td></tr>
+  </table>
+
+  <div class="info-box">
+    <strong>Rule of Five :</strong> si tu définis l'un de ces 5 → définis les 5 : destructeur, constructeur de copie, opérateur= copie, constructeur de move, opérateur= move.<br>
+    <strong>Rule of Zero :</strong> si ta classe n'a que des membres avec leur propre RAII (unique_ptr, string…) → ne définis aucun des 5, le compilateur les génère correctement.
+  </div>
 </section>
 
 </main>
