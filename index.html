@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OOP C++ — Guide Examen Machine Epitech</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #252836;
+    --border: #2e3347;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --sidebar: 260px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  nav {
+    width: var(--sidebar);
+    min-height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0; left: 0;
+    overflow-y: auto;
+    z-index: 100;
+    padding-bottom: 2rem;
+  }
+  .nav-header {
+    padding: 1.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #6c63ff22, #00d4aa11);
+  }
+  .nav-header h1 { font-size: 1rem; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; }
+  .nav-header p  { font-size: 0.7rem; color: var(--text2); margin-top: 0.25rem; }
+  .nav-section { padding: 0.75rem 1rem 0.25rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em; color: var(--text2); text-transform: uppercase; }
+  nav a {
+    display: block;
+    padding: 0.5rem 1rem 0.5rem 1.25rem;
+    font-size: 0.82rem;
+    color: var(--text2);
+    text-decoration: none;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  nav a:hover, nav a.active {
+    color: var(--text);
+    background: var(--bg3);
+    border-left-color: var(--accent);
+  }
+
+  /* MAIN */
+  main {
+    margin-left: var(--sidebar);
+    flex: 1;
+    max-width: 960px;
+    padding: 2.5rem 2rem;
+  }
+
+  /* SECTIONS */
+  section {
+    margin-bottom: 5rem;
+    padding-top: 1rem;
+  }
+  .section-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .badge-core   { background: #6c63ff22; color: var(--accent); }
+  .badge-struct { background: #00d4aa22; color: var(--accent2); }
+  .badge-pattern{ background: #ff6b6b22; color: var(--accent3); }
+
+  h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(90deg, var(--text), var(--text2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .section-desc { color: var(--text2); font-size: 0.92rem; margin-bottom: 1.5rem; line-height: 1.7; }
+  h3 { font-size: 1.1rem; color: var(--accent2); margin: 1.8rem 0 0.75rem; font-weight: 600; }
+
+  /* INFO BOX */
+  .info-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0 1.5rem;
+    font-size: 0.88rem;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+  .info-box strong { color: var(--text); }
+  .warn-box { border-left-color: var(--accent3); }
+  .ok-box   { border-left-color: var(--accent2); }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem; font-size: 0.85rem; }
+  th { background: var(--bg3); color: var(--accent); font-weight: 600; text-align: left; padding: 0.6rem 0.9rem; border-bottom: 2px solid var(--border); }
+  td { padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border); color: var(--text2); }
+  td:first-child { color: var(--text); font-family: monospace; font-size: 0.88rem; }
+  tr:hover td { background: var(--bg2); }
+
+  /* CODE */
+  pre { margin: 0.5rem 0 1.5rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  pre code.hljs { font-size: 0.83rem !important; line-height: 1.6 !important; padding: 1.25rem 1.5rem !important; font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace !important; }
+  .code-label { background: var(--bg3); border: 1px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; padding: 0.35rem 1rem; font-size: 0.72rem; color: var(--text2); font-family: monospace; }
+
+  /* PATTERN GRID */
+  .pattern-tag {
+    display: inline-block;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--accent3);
+    margin-right: 0.4rem;
+    font-family: monospace;
+  }
+
+  /* DIVIDER */
+  hr { border: none; border-top: 1px solid var(--border); margin: 3rem 0; }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, #6c63ff15, #00d4aa08);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2.5rem;
+    margin-bottom: 4rem;
+    text-align: center;
+  }
+  .hero h1 { font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { color: var(--text2); margin-top: 0.75rem; font-size: 1rem; }
+  .hero-tags { display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.25rem; flex-wrap: wrap; }
+  .hero-tag { background: var(--bg3); border: 1px solid var(--border); padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.78rem; color: var(--text2); }
+
+  @media (max-width: 768px) {
+    nav { display: none; }
+    main { margin-left: 0; padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav>
+  <div class="nav-header">
+    <h1>OOP C++ — Epitech</h1>
+    <p>Guide Examen Machine G-OOP-400</p>
+  </div>
+
+  <div class="nav-section">Fondamentaux</div>
+  <a href="#raii">RAII</a>
+  <a href="#encapsulation">Encapsulation</a>
+  <a href="#heritage">Héritage</a>
+  <a href="#polymorphisme">Polymorphisme</a>
+
+  <div class="nav-section">Structures & I/O</div>
+  <a href="#fifo-lifo">FIFO / LIFO</a>
+  <a href="#fichiers">Fichiers</a>
+  <a href="#strings">Strings</a>
+  <a href="#pointeurs">Pointeurs</a>
+  <a href="#exceptions">Exceptions</a>
+
+  <div class="nav-section">Design Patterns</div>
+  <a href="#singleton">1. Singleton</a>
+  <a href="#factory">2. Factory Method</a>
+  <a href="#abstract-factory">3. Abstract Factory</a>
+  <a href="#builder">4. Builder</a>
+  <a href="#prototype">5. Prototype</a>
+  <a href="#observer">6. Observer</a>
+  <a href="#strategy">7. Strategy</a>
+  <a href="#command">8. Command</a>
+  <a href="#decorator">9. Decorator</a>
+  <a href="#facade">10. Facade</a>
+  <a href="#adapter">11. Adapter</a>
+  <a href="#composite">12. Composite</a>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main>
+
+<div class="hero">
+  <h1>OOP C++ — Examen Machine</h1>
+  <p>NanoTekSpice · Arcade · Raytracer — G-OOP-400 Epitech</p>
+  <div class="hero-tags">
+    <span class="hero-tag">RAII</span>
+    <span class="hero-tag">Héritage</span>
+    <span class="hero-tag">Polymorphisme</span>
+    <span class="hero-tag">Design Patterns</span>
+    <span class="hero-tag">Exceptions</span>
+    <span class="hero-tag">Smart Pointers</span>
+    <span class="hero-tag">FIFO / LIFO</span>
+    <span class="hero-tag">File I/O</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  RAII                                                   -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="raii">
+  <div class="section-badge badge-core">Fondamental</div>
+  <h2>RAII</h2>
+  <p class="section-desc">
+    <strong>Resource Acquisition Is Initialization</strong> — La ressource est acquise dans le constructeur et libérée dans le destructeur. Le compilateur garantit la libération même si une exception est lancée.
+  </p>
+
+  <div class="info-box warn-box">
+    <strong>Problème sans RAII :</strong> si une exception est lancée entre <code>dlopen</code> et <code>dlclose</code>, la lib n'est jamais libérée → fuite mémoire / fuite de handle.
+  </div>
+
+  <h3>Exemple — Wrapper dlopen (Arcade)</h3>
+  <div class="code-label">dynlib.hpp</div>
+<pre><code class="language-cpp">#include &lt;dlfcn.h&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+
+class DynLib {
+public:
+    // Acquisition dans le constructeur
+    explicit DynLib(const std::string& path) {
+        _handle = dlopen(path.c_str(), RTLD_LAZY);
+        if (!_handle)
+            throw std::runtime_error(dlerror());
+    }
+
+    // Libération dans le destructeur — TOUJOURS appelé
+    ~DynLib() {
+        if (_handle)
+            dlclose(_handle);
+    }
+
+    // Interdit la copie (une ressource = un owner)
+    DynLib(const DynLib&)            = delete;
+    DynLib& operator=(const DynLib&) = delete;
+
+    // Autorise le déplacement
+    DynLib(DynLib&& other) noexcept : _handle(other._handle) {
+        other._handle = nullptr;
+    }
+
+    template&lt;typename T&gt;
+    T getSymbol(const std::string& name) const {
+        void* sym = dlsym(_handle, name.c_str());
+        if (!sym)
+            throw std::runtime_error(dlerror());
+        return reinterpret_cast&lt;T&gt;(sym);
+    }
+
+private:
+    void* _handle = nullptr;
+};
+
+// Utilisation
+int main() {
+    DynLib lib("./lib/arcade_ncurses.so");           // acquisition
+    auto create = lib.getSymbol&lt;IDisplay*(*)()&gt;("createDisplay");
+    IDisplay* display = create();
+    display-&gt;render();
+    // lib détruite ici → dlclose appelé automatiquement
+}
+</code></pre>
+
+  <h3>Exemple — Fichier (RAII natif)</h3>
+  <div class="code-label">parser.cpp</div>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;stdexcept&gt;
+
+void parseFile(const std::string& path) {
+    std::ifstream file(path); // ouverture = acquisition
+    if (!file.is_open())
+        throw std::runtime_error("Cannot open: " + path);
+
+    std::string line;
+    while (std::getline(file, line)) {
+        // traitement...
+    }
+} // destructeur de ifstream → fermeture automatique
+
+// Même pattern avec unique_ptr
+#include &lt;memory&gt;
+
+class Component { public: virtual ~Component() = default; };
+class Input : public Component { /* ... */ };
+
+void example() {
+    // Mémoire libérée automatiquement à la fin du scope
+    auto comp = std::make_unique&lt;Input&gt;();
+}
+</code></pre>
+
+  <table>
+    <tr><th>Ressource</th><th>Acquisition</th><th>Libération RAII</th></tr>
+    <tr><td>Fichier</td><td><code>ifstream file(path)</code></td><td>destructeur de ifstream</td></tr>
+    <tr><td>Mémoire</td><td><code>make_unique&lt;T&gt;()</code></td><td>destructeur de unique_ptr</td></tr>
+    <tr><td>Lib dynamique</td><td><code>dlopen(path, RTLD_LAZY)</code></td><td>wrapper → dlclose</td></tr>
+    <tr><td>Mutex</td><td><code>lock_guard&lt;mutex&gt; lk(m)</code></td><td>destructeur du lock_guard</td></tr>
+  </table>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  ENCAPSULATION                                          -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="encapsulation">
+  <div class="section-badge badge-core">Fondamental</div>
+  <h2>Encapsulation</h2>
+  <p class="section-desc">
+    Cacher l'état interne d'un objet et n'exposer qu'une interface publique contrôlée. Empêche la corruption de l'état depuis l'extérieur.
+  </p>
+
+  <div class="code-label">input_component.hpp</div>
+<pre><code class="language-cpp">#include &lt;string&gt;
+
+enum class Tristate { False = 0, True = 1, Undefined = 2 };
+
+class InputComponent {
+public:
+    // Interface publique — seul accès autorisé depuis l'extérieur
+    explicit InputComponent(const std::string& name) : _name(name) {}
+
+    std::string getName()  const { return _name; }
+    Tristate    getValue() const { return _value; }
+
+    // Setter avec validation
+    void setValue(Tristate val) {
+        if (val != Tristate::False &&
+            val != Tristate::True  &&
+            val != Tristate::Undefined)
+            throw std::invalid_argument("Invalid tristate value");
+        _value = val;
+    }
+
+    Tristate compute(std::size_t pin) const {
+        if (pin != 1)
+            throw std::invalid_argument("InputComponent has only pin 1");
+        return _value;
+    }
+
+private:
+    // État interne inaccessible directement
+    std::string _name;
+    Tristate    _value = Tristate::Undefined;
+
+    // Liens vers d'autres composants — détail d'implémentation
+    // std::vector&lt;std::pair&lt;IComponent*, std::size_t&gt;&gt; _links;
+};
+
+// main.cpp
+int main() {
+    InputComponent a("a");
+    a.setValue(Tristate::True);
+
+    // a._value = Tristate::True; // ERREUR de compilation — private !
+    // Seul getValue() est accessible
+    Tristate v = a.getValue(); // OK
+}
+</code></pre>
+
+  <div class="info-box ok-box">
+    <strong>Règles :</strong> tous les attributs sont <code>private</code>. Getters marqués <code>const</code>. Setters valident avant de modifier. Préfixe <code>_</code> pour les membres privés.
+  </div>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  HERITAGE                                              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="heritage">
+  <div class="section-badge badge-core">Fondamental</div>
+  <h2>Héritage</h2>
+  <p class="section-desc">
+    Une classe dérivée hérite des attributs et méthodes d'une classe de base. Permet la réutilisation de code et établit des relations "est-un".
+  </p>
+
+  <h3>Héritage simple — NanoTekSpice</h3>
+  <div class="code-label">components.hpp</div>
+<pre><code class="language-cpp">// Classe de base abstraite (interface)
+class IComponent {
+public:
+    virtual ~IComponent() = default;
+
+    virtual Tristate compute(std::size_t pin)                                   = 0;
+    virtual void     setLink(std::size_t pin, IComponent& comp, std::size_t cPin) = 0;
+    virtual void     simulate(std::size_t tick)                                 = 0;
+    virtual void     dump() const                                               = 0;
+};
+
+// Classe intermédiaire — factorisation du comportement commun
+class AComponent : public IComponent {
+public:
+    explicit AComponent(const std::string& name) : _name(name) {}
+    virtual ~AComponent() = default;
+
+    void setLink(std::size_t pin, IComponent& comp, std::size_t cPin) override {
+        _links[pin] = {&comp, cPin};
+    }
+    void dump() const override {
+        std::cout &lt;&lt; "Component: " &lt;&lt; _name &lt;&lt; std::endl;
+    }
+
+protected:
+    // Accessible par les classes filles mais pas de l'extérieur
+    std::string _name;
+    std::map&lt;std::size_t, std::pair&lt;IComponent*, std::size_t&gt;&gt; _links;
+
+    // Helper pour les classes filles
+    Tristate getLinkedValue(std::size_t pin) const {
+        auto it = _links.find(pin);
+        if (it == _links.end()) return Tristate::Undefined;
+        return it-&gt;second.first-&gt;compute(it-&gt;second.second);
+    }
+};
+
+// Classe concrète — surcharge les méthodes virtuelles
+class InputComponent : public AComponent {
+public:
+    explicit InputComponent(const std::string& name) : AComponent(name) {}
+
+    Tristate compute(std::size_t pin) override {
+        if (pin != 1) throw std::runtime_error("Bad pin");
+        return _value;
+    }
+    void simulate(std::size_t) override { /* rien — l'input ne change pas seul */ }
+    void setValue(Tristate v) { _value = v; }
+
+private:
+    Tristate _value = Tristate::Undefined;
+};
+
+class ClockComponent : public AComponent {
+public:
+    explicit ClockComponent(const std::string& name) : AComponent(name) {}
+
+    Tristate compute(std::size_t) override { return _value; }
+    void simulate(std::size_t) override {
+        // Le clock s'inverse à chaque tick
+        if (_value == Tristate::True)  _value = Tristate::False;
+        else if (_value == Tristate::False) _value = Tristate::True;
+    }
+
+private:
+    Tristate _value = Tristate::Undefined;
+};
+</code></pre>
+
+  <h3>Héritage et accès</h3>
+  <table>
+    <tr><th>Modificateur</th><th>Classe elle-même</th><th>Classe dérivée</th><th>Extérieur</th></tr>
+    <tr><td>public</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    <tr><td>protected</td><td>✅</td><td>✅</td><td>❌</td></tr>
+    <tr><td>private</td><td>✅</td><td>❌</td><td>❌</td></tr>
+  </table>
+
+  <h3>Héritage multiple — Interfaces</h3>
+<pre><code class="language-cpp">// On peut hériter de plusieurs interfaces pures
+class IDrawable {
+public:
+    virtual ~IDrawable() = default;
+    virtual void draw() const = 0;
+};
+
+class IUpdatable {
+public:
+    virtual ~IUpdatable() = default;
+    virtual void update(float dt) = 0;
+};
+
+// Snake est à la fois Drawable ET Updatable
+class Snake : public IGame, public IDrawable, public IUpdatable {
+public:
+    void draw()  const override { /* dessiner le snake */ }
+    void update(float dt) override { /* déplacer le snake */ }
+    // ... implémentation de IGame
+};
+</code></pre>
+
+  <div class="info-box">
+    <strong>Règle d'or :</strong> toujours déclarer le destructeur de la classe de base <code>virtual</code>. Sans ça, <code>delete ptr_base</code> n'appellerait pas le destructeur de la classe dérivée → fuite mémoire.
+  </div>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  POLYMORPHISME                                          -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="polymorphisme">
+  <div class="section-badge badge-core">Fondamental</div>
+  <h2>Polymorphisme</h2>
+  <p class="section-desc">
+    Un même pointeur de type de base peut pointer vers n'importe quelle classe dérivée. L'appel de méthode virtuelle est résolu à l'exécution (late binding / vtable).
+  </p>
+
+  <h3>Polymorphisme dynamique (runtime)</h3>
+  <div class="code-label">circuit.cpp</div>
+<pre><code class="language-cpp">// map contenant des types DIFFÉRENTS — tous via le même pointeur de base
+std::map&lt;std::string, std::unique_ptr&lt;IComponent&gt;&gt; components;
+
+components["a"]   = std::make_unique&lt;InputComponent&gt;("a");
+components["b"]   = std::make_unique&lt;ClockComponent&gt;("b");
+components["and"] = std::make_unique&lt;AndGate&gt;("and");
+components["out"] = std::make_unique&lt;OutputComponent&gt;("out");
+
+// Même appel → comportement DIFFÉRENT selon le type réel
+for (auto& [name, comp] : components) {
+    comp-&gt;simulate(tick); // InputComponent::simulate ou ClockComponent::simulate ?
+}                         // → décidé à l'EXÉCUTION via la vtable
+
+// Sans polymorphisme, il faudrait :
+// if (type == "input") { input->simulate(); }
+// else if (type == "clock") { clock->simulate(); }
+// → code fragile, non extensible
+</code></pre>
+
+  <h3>Polymorphisme et Arcade</h3>
+<pre><code class="language-cpp">// Le core ne sait pas quel jeu ou quelle lib graphique tourne
+class Core {
+public:
+    void run(IDisplay* display, IGame* game) {
+        game-&gt;init();
+        display-&gt;init();
+
+        while (!game-&gt;isOver()) {
+            int key = display-&gt;getInput();  // NCurses ? SDL2 ? → peu importe
+            game-&gt;update(key);              // Snake ? Pacman ? → peu importe
+            display-&gt;render(*game);
+        }
+    }
+};
+
+// À l'exécution, on peut changer de lib sans recompiler le core
+Core core;
+core.run(new NCursesDisplay(), new Snake());
+core.run(new SDLDisplay(),     new Pacman());  // même code, comportement différent
+</code></pre>
+
+  <h3>virtual vs override vs final</h3>
+<pre><code class="language-cpp">class IBase {
+public:
+    virtual ~IBase() = default;
+    virtual void foo() = 0;       // méthode virtuelle pure (= 0)
+    virtual void bar() { }        // méthode virtuelle avec implémentation par défaut
+};
+
+class Derived : public IBase {
+public:
+    void foo() override { }       // override → erreur de compile si signature incorrecte
+    void bar() override final { } // final → interdit aux sous-classes de re-surcharger
+};
+
+// Méthode non-virtuelle : résolution à la COMPILATION (static binding)
+class A { public: void greet() { std::cout &lt;&lt; "A\n"; } };
+class B : public A { public: void greet() { std::cout &lt;&lt; "B\n"; } };
+
+A* obj = new B();
+obj-&gt;greet(); // affiche "A" → static binding, pas de polymorphisme !
+
+// Méthode VIRTUELLE : résolution à l'EXÉCUTION
+class A2 { public: virtual void greet() { std::cout &lt;&lt; "A\n"; } };
+class B2 : public A2 { public: void greet() override { std::cout &lt;&lt; "B\n"; } };
+
+A2* obj2 = new B2();
+obj2-&gt;greet(); // affiche "B" → dynamic binding, polymorphisme !
+</code></pre>
+
+  <div class="info-box ok-box">
+    <strong>dynamic_cast</strong> — tester le type réel à l'exécution :
+<pre style="margin:0.5rem 0 0;background:none;border:none;padding:0"><code class="language-cpp">IComponent* comp = getComponent("a");
+InputComponent* input = dynamic_cast&lt;InputComponent*&gt;(comp);
+if (input) {
+    input-&gt;setValue(Tristate::True); // méthode spécifique à InputComponent
+}</code></pre>
+  </div>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  FIFO / LIFO                                           -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="fifo-lifo">
+  <div class="section-badge badge-struct">Structure</div>
+  <h2>FIFO / LIFO</h2>
+
+  <h3>FIFO — std::queue</h3>
+<pre><code class="language-cpp">#include &lt;queue&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+int main() {
+    std::queue&lt;std::string&gt; events;
+
+    // Arcade — file d'événements clavier
+    events.push("KEY_UP");
+    events.push("KEY_UP");
+    events.push("KEY_LEFT");
+
+    while (!events.empty()) {
+        std::string ev = events.front(); // lire le premier entré
+        events.pop();                    // le retirer
+        std::cout &lt;&lt; "Traitement: " &lt;&lt; ev &lt;&lt; "\n";
+    }
+    // Sortie: KEY_UP → KEY_UP → KEY_LEFT (ordre d'insertion)
+}
+</code></pre>
+
+  <h3>LIFO — std::stack</h3>
+<pre><code class="language-cpp">#include &lt;stack&gt;
+#include &lt;iostream&gt;
+
+int main() {
+    std::stack&lt;int&gt; tokens;
+
+    // Parser NanoTekSpice — pile d'analyse syntaxique
+    tokens.push(10);  // token 1
+    tokens.push(20);  // token 2
+    tokens.push(30);  // token 3
+
+    while (!tokens.empty()) {
+        int top = tokens.top(); // lire le dernier entré
+        tokens.pop();
+        std::cout &lt;&lt; top &lt;&lt; " ";
+    }
+    // Sortie: 30 → 20 → 10 (ordre inverse)
+}
+</code></pre>
+
+  <table>
+    <tr><th>Opération</th><th>queue (FIFO)</th><th>stack (LIFO)</th></tr>
+    <tr><td>Ajouter</td><td>push(val)</td><td>push(val)</td></tr>
+    <tr><td>Lire prochain</td><td>front()</td><td>top()</td></tr>
+    <tr><td>Retirer</td><td>pop()</td><td>pop()</td></tr>
+    <tr><td>Est vide ?</td><td>empty()</td><td>empty()</td></tr>
+    <tr><td>Taille</td><td>size()</td><td>size()</td></tr>
+  </table>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  FICHIERS                                              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="fichiers">
+  <div class="section-badge badge-struct">Structure</div>
+  <h2>Fichiers</h2>
+
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;sstream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+
+// ── Lecture ligne par ligne (NanoTekSpice .nts) ───────────────────────
+void parseNts(const std::string& path) {
+    std::ifstream file(path);
+    if (!file.is_open())
+        throw std::runtime_error("Cannot open: " + path);
+
+    std::string line;
+    while (std::getline(file, line)) {
+        // Ignorer commentaires
+        auto sharp = line.find('#');
+        if (sharp != std::string::npos)
+            line = line.substr(0, sharp);
+
+        // Ignorer lignes vides
+        if (line.find_first_not_of(" \t") == std::string::npos)
+            continue;
+
+        // Parser la ligne...
+        std::istringstream iss(line);
+        std::string type, name;
+        iss &gt;&gt; type &gt;&gt; name;
+    }
+} // ifstream fermé automatiquement (RAII)
+
+// ── Écriture (Raytracer — sortie PPM) ─────────────────────────────────
+struct Color { int r, g, b; };
+
+void writePPM(const std::string& path, int w, int h,
+              const std::vector&lt;Color&gt;& pixels) {
+    std::ofstream out(path);
+    if (!out.is_open())
+        throw std::runtime_error("Cannot write: " + path);
+
+    out &lt;&lt; "P3\n" &lt;&lt; w &lt;&lt; " " &lt;&lt; h &lt;&lt; "\n255\n";
+    for (const auto& c : pixels)
+        out &lt;&lt; c.r &lt;&lt; " " &lt;&lt; c.g &lt;&lt; " " &lt;&lt; c.b &lt;&lt; "\n";
+}
+
+// ── Lire tout le contenu d'un coup ────────────────────────────────────
+std::string readAll(const std::string& path) {
+    std::ifstream file(path);
+    if (!file.is_open())
+        throw std::runtime_error("Cannot open: " + path);
+    std::stringstream buf;
+    buf &lt;&lt; file.rdbuf();
+    return buf.str();
+}
+
+// ── Modes d'ouverture ─────────────────────────────────────────────────
+// std::ifstream file("f.txt");                    // lecture seule
+// std::ofstream file("f.txt");                    // écriture (écrase)
+// std::ofstream file("f.txt", std::ios::app);     // ajout à la fin
+// std::fstream  file("f.txt", std::ios::in | std::ios::out);
+</code></pre>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  STRINGS                                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="strings">
+  <div class="section-badge badge-struct">Structure</div>
+  <h2>Manipulation de Strings</h2>
+
+<pre><code class="language-cpp">#include &lt;string&gt;
+#include &lt;sstream&gt;
+#include &lt;vector&gt;
+#include &lt;algorithm&gt;
+
+int main() {
+    std::string line = "  4081   andgate  # un commentaire  ";
+
+    // ── Supprimer commentaire ─────────────────────────────────────────
+    auto sharp = line.find('#');
+    if (sharp != std::string::npos)
+        line = line.substr(0, sharp);  // "  4081   andgate  "
+
+    // ── Trim gauche + droite ──────────────────────────────────────────
+    auto first = line.find_first_not_of(" \t");
+    auto last  = line.find_last_not_of(" \t");
+    if (first != std::string::npos)
+        line = line.substr(first, last - first + 1); // "4081   andgate"
+
+    // ── Split par espaces / tabs ──────────────────────────────────────
+    std::istringstream iss(line);
+    std::vector&lt;std::string&gt; tokens;
+    std::string tok;
+    while (iss &gt;&gt; tok)
+        tokens.push_back(tok);
+    // tokens = {"4081", "andgate"}
+
+    // ── Chercher et extraire (lien "i0:1") ───────────────────────────
+    std::string link = "i0:1";
+    std::size_t colon = link.find(':');
+    std::string compName = link.substr(0, colon);       // "i0"
+    std::string pinStr   = link.substr(colon + 1);      // "1"
+    std::size_t pin      = std::stoul(pinStr);          // 1
+
+    // ── Comparaison ───────────────────────────────────────────────────
+    if (tokens[0] == "input")   { /* ... */ }
+    if (tokens[0].compare(".chipsets:") == 0) { /* ... */ }
+
+    // ── Conversion ────────────────────────────────────────────────────
+    std::string s   = std::to_string(42);    // int → string
+    int         n   = std::stoi("42");       // string → int
+    std::size_t u   = std::stoul("42");      // string → size_t
+    double      d   = std::stod("3.14");     // string → double
+
+    // ── Contient / commence par ───────────────────────────────────────
+    bool starts = (line.find(".chipsets:") == 0);
+    bool contains = (line.find("input") != std::string::npos);
+
+    // ── Majuscules / minuscules ───────────────────────────────────────
+    std::string upper = line;
+    std::transform(upper.begin(), upper.end(), upper.begin(), ::toupper);
+
+    // ── Taille ────────────────────────────────────────────────────────
+    line.size();    // nombre de caractères
+    line.empty();   // vrai si vide
+    line.clear();   // vider
+}
+</code></pre>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  POINTEURS                                             -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="pointeurs">
+  <div class="section-badge badge-struct">Structure</div>
+  <h2>Pointeurs &amp; Smart Pointers</h2>
+
+<pre><code class="language-cpp">#include &lt;memory&gt;
+#include &lt;map&gt;
+
+// ── unique_ptr — ownership exclusif ──────────────────────────────────
+{
+    auto comp = std::make_unique&lt;InputComponent&gt;("a");
+    comp-&gt;setValue(Tristate::True);       // utilisation normale
+    comp-&gt;compute(1);
+
+    // Transférer l'ownership (move)
+    auto moved = std::move(comp);
+    // comp == nullptr désormais
+}  // moved est détruit ici → InputComponent::~InputComponent() appelé
+
+// ── shared_ptr — ownership partagé ───────────────────────────────────
+{
+    auto light = std::make_shared&lt;DirectionalLight&gt;();
+    auto light2 = light; // les deux pointent sur le même objet
+    // détruit quand TOUS les shared_ptr sont détruits (compteur de refs)
+}
+
+// ── Dans une map (NanoTekSpice — circuit) ────────────────────────────
+std::map&lt;std::string, std::unique_ptr&lt;IComponent&gt;&gt; components;
+components["a"]   = std::make_unique&lt;InputComponent&gt;("a");
+components["out"] = std::make_unique&lt;OutputComponent&gt;("out");
+
+// Accéder
+IComponent* raw = components["a"].get(); // pointeur brut, pas d'ownership
+raw-&gt;compute(1);
+
+// ── Polymorphisme via unique_ptr ──────────────────────────────────────
+std::unique_ptr&lt;IComponent&gt; c = std::make_unique&lt;ClockComponent&gt;("clk");
+c-&gt;simulate(1);    // appelle ClockComponent::simulate (polymorphisme)
+
+// ── dynamic_cast — vérifier le type réel ─────────────────────────────
+IComponent* base = components["a"].get();
+if (auto* inp = dynamic_cast&lt;InputComponent*&gt;(base)) {
+    inp-&gt;setValue(Tristate::False); // accès à la méthode spécifique
+}
+
+// ── Ne JAMAIS faire ──────────────────────────────────────────────────
+// IComponent* c = new InputComponent("x");
+// delete c;   // oubli possible → fuite mémoire
+// Utiliser toujours make_unique / make_shared
+</code></pre>
+
+  <table>
+    <tr><th>Type</th><th>Ownership</th><th>Copie</th><th>Usage</th></tr>
+    <tr><td>unique_ptr</td><td>exclusif</td><td>❌ (move seulement)</td><td>Cas général — 95% du temps</td></tr>
+    <tr><td>shared_ptr</td><td>partagé</td><td>✅</td><td>Ressource partagée entre plusieurs objets</td></tr>
+    <tr><td>weak_ptr</td><td>aucun</td><td>✅</td><td>Observer sans détenir (éviter cycles)</td></tr>
+    <tr><td>T* (brut)</td><td>aucun</td><td>✅</td><td>Référence non-owning (paramètre de fonction)</td></tr>
+  </table>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  EXCEPTIONS                                            -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="exceptions">
+  <div class="section-badge badge-struct">Structure</div>
+  <h2>Classes d'erreur — std::exception</h2>
+
+<pre><code class="language-cpp">#include &lt;exception&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+// ── Classe de base personnalisée ─────────────────────────────────────
+class NtsException : public std::exception {
+public:
+    explicit NtsException(const std::string& msg) : _msg(msg) {}
+
+    // OBLIGATOIRE — override de what() avec noexcept
+    const char* what() const noexcept override {
+        return _msg.c_str();
+    }
+
+private:
+    std::string _msg;
+};
+
+// ── Exceptions spécialisées (chaîne d'héritage) ──────────────────────
+class ParseException : public NtsException {
+public:
+    explicit ParseException(const std::string& msg)
+        : NtsException("Parse error: " + msg) {}
+};
+
+class UnknownComponentException : public NtsException {
+public:
+    explicit UnknownComponentException(const std::string& name)
+        : NtsException("Unknown component name '" + name + "'.") {}
+};
+
+class UnknownComponentTypeException : public NtsException {
+public:
+    explicit UnknownComponentTypeException(const std::string& type)
+        : NtsException("Unknown component type '" + type + "'.") {}
+};
+
+// ── Utilisation ───────────────────────────────────────────────────────
+void createComponent(const std::string& type, const std::string& name) {
+    if (type != "input" && type != "output" && type != "4081" /* ... */)
+        throw UnknownComponentTypeException(type);
+}
+
+int main(int argc, char* argv[]) {
+    try {
+        if (argc != 2)
+            throw NtsException("Usage: nanotekspice &lt;file.nts&gt;");
+
+        createComponent("4999", "bad"); // lance UnknownComponentTypeException
+
+    } catch (const ParseException& e) {
+        std::cerr &lt;&lt; e.what() &lt;&lt; std::endl;
+        return 84;
+    } catch (const NtsException& e) {
+        // attrape TOUT ce qui hérite de NtsException
+        std::cerr &lt;&lt; e.what() &lt;&lt; std::endl;
+        return 84;
+    } catch (const std::exception& e) {
+        // filet de sécurité — erreurs système
+        std::cerr &lt;&lt; e.what() &lt;&lt; std::endl;
+        return 84;
+    }
+    return 0;
+}
+</code></pre>
+
+  <div class="info-box">
+    <strong>Hiérarchie std :</strong> std::exception → std::runtime_error (erreurs runtime : fichier manquant, mauvais argument)
+    / std::logic_error (erreurs logique : invalid_argument, out_of_range).
+    Tes classes héritent soit directement de <code>std::exception</code>, soit de <code>std::runtime_error</code>.
+  </div>
+</section>
+
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  DESIGN PATTERNS                                        -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<section id="singleton">
+  <div class="section-badge badge-pattern">Design Pattern #1</div>
+  <h2>Singleton</h2>
+  <p class="section-desc">
+    Garantit qu'une classe n'a qu'une seule instance et fournit un point d'accès global. Utile pour le gestionnaire de scores (Arcade) ou le registre de composants.
+  </p>
+  <div class="code-label">singleton.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;map&gt;
+
+class ScoreManager {
+public:
+    // Point d'accès global — crée l'instance au premier appel
+    static ScoreManager& getInstance() {
+        static ScoreManager instance; // créé une seule fois, détruit à la fin
+        return instance;
+    }
+
+    void setScore(const std::string& game, int score) {
+        _scores[game] = score;
+    }
+    int getScore(const std::string& game) const {
+        auto it = _scores.find(game);
+        return (it != _scores.end()) ? it-&gt;second : 0;
+    }
+    void display() const {
+        for (const auto& [game, score] : _scores)
+            std::cout &lt;&lt; game &lt;&lt; ": " &lt;&lt; score &lt;&lt; "\n";
+    }
+
+private:
+    ScoreManager() = default;                              // constructeur privé
+    ~ScoreManager() = default;
+    ScoreManager(const ScoreManager&)            = delete; // pas de copie
+    ScoreManager& operator=(const ScoreManager&) = delete;
+
+    std::map&lt;std::string, int&gt; _scores;
+};
+
+int main() {
+    ScoreManager::getInstance().setScore("Snake", 1500);
+    ScoreManager::getInstance().setScore("Pacman", 3200);
+    ScoreManager::getInstance().display();
+    // Snake: 1500
+    // Pacman: 3200
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="factory">
+  <div class="section-badge badge-pattern">Design Pattern #2</div>
+  <h2>Factory Method</h2>
+  <p class="section-desc">
+    Délègue la création d'objets à une méthode que les sous-classes peuvent surcharger. Utilisé dans NanoTekSpice pour créer les composants depuis leur nom dans le fichier .nts.
+  </p>
+  <div class="code-label">factory.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;memory&gt;
+#include &lt;stdexcept&gt;
+#include &lt;map&gt;
+#include &lt;functional&gt;
+
+// Interface commune
+class IComponent {
+public:
+    virtual ~IComponent() = default;
+    virtual std::string getType() const = 0;
+};
+
+class InputComp  : public IComponent {
+public: std::string getType() const override { return "input"; }
+};
+class OutputComp : public IComponent {
+public: std::string getType() const override { return "output"; }
+};
+class AndGate    : public IComponent {
+public: std::string getType() const override { return "4081 (4x AND)"; }
+};
+
+// Factory — mappe les noms aux constructeurs
+class ComponentFactory {
+public:
+    using Creator = std::function&lt;std::unique_ptr&lt;IComponent&gt;()&gt;;
+
+    static ComponentFactory& get() {
+        static ComponentFactory instance;
+        return instance;
+    }
+
+    void registerComponent(const std::string& type, Creator creator) {
+        _creators[type] = std::move(creator);
+    }
+
+    std::unique_ptr&lt;IComponent&gt; create(const std::string& type) const {
+        auto it = _creators.find(type);
+        if (it == _creators.end())
+            throw std::runtime_error("Unknown component type: " + type);
+        return it-&gt;second();
+    }
+
+private:
+    std::map&lt;std::string, Creator&gt; _creators;
+};
+
+int main() {
+    auto& factory = ComponentFactory::get();
+    factory.registerComponent("input",  [] { return std::make_unique&lt;InputComp&gt;(); });
+    factory.registerComponent("output", [] { return std::make_unique&lt;OutputComp&gt;(); });
+    factory.registerComponent("4081",   [] { return std::make_unique&lt;AndGate&gt;(); });
+
+    // Création depuis le fichier .nts
+    std::vector&lt;std::string&gt; types = {"input", "4081", "output"};
+    for (const auto& t : types) {
+        auto comp = factory.create(t);
+        std::cout &lt;&lt; "Created: " &lt;&lt; comp-&gt;getType() &lt;&lt; "\n";
+    }
+    // Created: input
+    // Created: 4081 (4x AND)
+    // Created: output
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="abstract-factory">
+  <div class="section-badge badge-pattern">Design Pattern #3</div>
+  <h2>Abstract Factory</h2>
+  <p class="section-desc">
+    Crée des familles d'objets liés sans spécifier leurs classes concrètes. Parfait pour Arcade : chaque lib graphique est une factory qui crée le rendu, la fenêtre et l'input de manière cohérente.
+  </p>
+  <div class="code-label">abstract_factory.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+
+// Produits abstraits
+class IWindow {
+public:
+    virtual ~IWindow() = default;
+    virtual void open(int w, int h) = 0;
+};
+class IRenderer {
+public:
+    virtual ~IRenderer() = default;
+    virtual void drawRect(int x, int y, int w, int h) = 0;
+};
+
+// ── Famille NCurses ───────────────────────────────────────────────────
+class NCursesWindow : public IWindow {
+public:
+    void open(int w, int h) override {
+        std::cout &lt;&lt; "[NCurses] initscr() " &lt;&lt; w &lt;&lt; "x" &lt;&lt; h &lt;&lt; "\n";
+    }
+};
+class NCursesRenderer : public IRenderer {
+public:
+    void drawRect(int x, int y, int w, int h) override {
+        std::cout &lt;&lt; "[NCurses] mvaddch(" &lt;&lt; x &lt;&lt; "," &lt;&lt; y &lt;&lt; ")\n";
+    }
+};
+
+// ── Famille SDL2 ──────────────────────────────────────────────────────
+class SDLWindow : public IWindow {
+public:
+    void open(int w, int h) override {
+        std::cout &lt;&lt; "[SDL2] SDL_CreateWindow " &lt;&lt; w &lt;&lt; "x" &lt;&lt; h &lt;&lt; "\n";
+    }
+};
+class SDLRenderer : public IRenderer {
+public:
+    void drawRect(int x, int y, int w, int h) override {
+        std::cout &lt;&lt; "[SDL2] SDL_RenderDrawRect(" &lt;&lt; x &lt;&lt; "," &lt;&lt; y &lt;&lt; ")\n";
+    }
+};
+
+// Abstract Factory
+class IDisplayFactory {
+public:
+    virtual ~IDisplayFactory() = default;
+    virtual std::unique_ptr&lt;IWindow&gt;   createWindow()   const = 0;
+    virtual std::unique_ptr&lt;IRenderer&gt; createRenderer() const = 0;
+};
+class NCursesFactory : public IDisplayFactory {
+public:
+    std::unique_ptr&lt;IWindow&gt;   createWindow()   const override { return std::make_unique&lt;NCursesWindow&gt;(); }
+    std::unique_ptr&lt;IRenderer&gt; createRenderer() const override { return std::make_unique&lt;NCursesRenderer&gt;(); }
+};
+class SDLFactory : public IDisplayFactory {
+public:
+    std::unique_ptr&lt;IWindow&gt;   createWindow()   const override { return std::make_unique&lt;SDLWindow&gt;(); }
+    std::unique_ptr&lt;IRenderer&gt; createRenderer() const override { return std::make_unique&lt;SDLRenderer&gt;(); }
+};
+
+// Client — ne connaît QUE l'interface abstraite
+void launchGame(const IDisplayFactory& factory) {
+    auto win  = factory.createWindow();
+    auto rend = factory.createRenderer();
+    win-&gt;open(800, 600);
+    rend-&gt;drawRect(10, 10, 5, 5);
+}
+
+int main() {
+    NCursesFactory ncurses;
+    SDLFactory     sdl;
+    launchGame(ncurses);
+    launchGame(sdl);
+    // [NCurses] initscr() 800x600
+    // [NCurses] mvaddch(10,10)
+    // [SDL2] SDL_CreateWindow 800x600
+    // [SDL2] SDL_RenderDrawRect(10,10)
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="builder">
+  <div class="section-badge badge-pattern">Design Pattern #4</div>
+  <h2>Builder</h2>
+  <p class="section-desc">
+    Construit un objet complexe étape par étape. Utilisé dans Raytracer pour construire une scène (caméra + primitives + lumières) depuis un fichier de configuration.
+  </p>
+  <div class="code-label">builder.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;memory&gt;
+
+struct Vec3 { float x, y, z; };
+struct Color { int r, g, b; };
+
+struct Scene {
+    Vec3 cameraPos;
+    float fov;
+    struct Sphere { Vec3 center; float radius; Color color; };
+    std::vector&lt;Sphere&gt; spheres;
+    float ambientLight;
+    void display() const {
+        std::cout &lt;&lt; "Camera at (" &lt;&lt; cameraPos.x &lt;&lt; "," &lt;&lt; cameraPos.y &lt;&lt; "," &lt;&lt; cameraPos.z &lt;&lt; ")\n";
+        std::cout &lt;&lt; "FOV: " &lt;&lt; fov &lt;&lt; " | Ambient: " &lt;&lt; ambientLight &lt;&lt; "\n";
+        std::cout &lt;&lt; "Spheres: " &lt;&lt; spheres.size() &lt;&lt; "\n";
+    }
+};
+
+class SceneBuilder {
+public:
+    SceneBuilder& setCamera(Vec3 pos, float fov) {
+        _scene.cameraPos = pos;
+        _scene.fov = fov;
+        return *this; // permet le chaînage
+    }
+    SceneBuilder& addSphere(Vec3 center, float r, Color color) {
+        _scene.spheres.push_back({center, r, color});
+        return *this;
+    }
+    SceneBuilder& setAmbientLight(float intensity) {
+        _scene.ambientLight = intensity;
+        return *this;
+    }
+    Scene build() {
+        return _scene; // retourne l'objet construit
+    }
+
+private:
+    Scene _scene{};
+};
+
+int main() {
+    Scene scene = SceneBuilder()
+        .setCamera({0, 0, -5}, 72.0f)
+        .addSphere({0, 0, 5}, 1.0f, {255, 0, 0})
+        .addSphere({2, 1, 7}, 0.5f, {0, 255, 0})
+        .setAmbientLight(0.4f)
+        .build();
+
+    scene.display();
+    // Camera at (0,0,-5)
+    // FOV: 72 | Ambient: 0.4
+    // Spheres: 2
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="prototype">
+  <div class="section-badge badge-pattern">Design Pattern #5</div>
+  <h2>Prototype</h2>
+  <p class="section-desc">
+    Crée de nouveaux objets en clonant un prototype existant. Utile pour dupliquer des composants ou des primitives du raytracer avec les mêmes propriétés.
+  </p>
+  <div class="code-label">prototype.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+class IPrimitive {
+public:
+    virtual ~IPrimitive() = default;
+    virtual std::unique_ptr&lt;IPrimitive&gt; clone() const = 0; // méthode clone
+    virtual void describe() const = 0;
+};
+
+class Sphere : public IPrimitive {
+public:
+    Sphere(float x, float y, float z, float r, int cr, int cg, int cb)
+        : _x(x), _y(y), _z(z), _r(r), _cr(cr), _cg(cg), _cb(cb) {}
+
+    std::unique_ptr&lt;IPrimitive&gt; clone() const override {
+        return std::make_unique&lt;Sphere&gt;(*this); // copie via copy-constructor
+    }
+    void describe() const override {
+        std::cout &lt;&lt; "Sphere at (" &lt;&lt; _x &lt;&lt; "," &lt;&lt; _y &lt;&lt; "," &lt;&lt; _z
+                  &lt;&lt; ") r=" &lt;&lt; _r &lt;&lt; " color=(" &lt;&lt; _cr &lt;&lt; "," &lt;&lt; _cg &lt;&lt; "," &lt;&lt; _cb &lt;&lt; ")\n";
+    }
+    void moveTo(float x, float y, float z) { _x = x; _y = y; _z = z; }
+
+private:
+    float _x, _y, _z, _r;
+    int _cr, _cg, _cb;
+};
+
+int main() {
+    // Prototype de base
+    auto proto = std::make_unique&lt;Sphere&gt;(0, 0, 5, 1.0f, 255, 0, 0);
+
+    // Cloner et modifier
+    std::vector&lt;std::unique_ptr&lt;IPrimitive&gt;&gt; scene;
+    scene.push_back(proto-&gt;clone());
+    scene.push_back(proto-&gt;clone());
+
+    // Modifier le clone sans toucher au prototype
+    static_cast&lt;Sphere*&gt;(scene[1].get())-&gt;moveTo(3, 0, 5);
+
+    for (const auto& p : scene)
+        p-&gt;describe();
+    // Sphere at (0,0,5) r=1 color=(255,0,0)
+    // Sphere at (3,0,5) r=1 color=(255,0,0)
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="observer">
+  <div class="section-badge badge-pattern">Design Pattern #6</div>
+  <h2>Observer</h2>
+  <p class="section-desc">
+    Un objet (Subject) notifie automatiquement une liste d'observateurs quand son état change. Utilisé dans Arcade pour notifier l'affichage quand le score change.
+  </p>
+  <div class="code-label">observer.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;algorithm&gt;
+#include &lt;string&gt;
+
+// Interface observateur
+class IObserver {
+public:
+    virtual ~IObserver() = default;
+    virtual void onScoreChanged(int score) = 0;
+};
+
+// Subject (observable)
+class Game {
+public:
+    void subscribe(IObserver* obs) {
+        _observers.push_back(obs);
+    }
+    void unsubscribe(IObserver* obs) {
+        _observers.erase(std::remove(_observers.begin(), _observers.end(), obs), _observers.end());
+    }
+    void eatFood() {
+        _score += 100;
+        notify(); // notifie tous les observateurs
+    }
+    int getScore() const { return _score; }
+
+private:
+    void notify() {
+        for (auto* obs : _observers)
+            obs-&gt;onScoreChanged(_score);
+    }
+    int _score = 0;
+    std::vector&lt;IObserver*&gt; _observers;
+};
+
+// Observateurs concrets
+class ScoreDisplay : public IObserver {
+public:
+    void onScoreChanged(int score) override {
+        std::cout &lt;&lt; "[Display] Score affiché: " &lt;&lt; score &lt;&lt; "\n";
+    }
+};
+class HighScoreTracker : public IObserver {
+public:
+    void onScoreChanged(int score) override {
+        if (score &gt; _best) {
+            _best = score;
+            std::cout &lt;&lt; "[Tracker] Nouveau meilleur score: " &lt;&lt; _best &lt;&lt; "!\n";
+        }
+    }
+private:
+    int _best = 0;
+};
+
+int main() {
+    Game game;
+    ScoreDisplay    display;
+    HighScoreTracker tracker;
+
+    game.subscribe(&amp;display);
+    game.subscribe(&amp;tracker);
+
+    game.eatFood(); // notifie display + tracker
+    game.eatFood();
+    game.eatFood();
+    // [Display] Score affiché: 100
+    // [Tracker] Nouveau meilleur score: 100!
+    // [Display] Score affiché: 200
+    // [Tracker] Nouveau meilleur score: 200!
+    // ...
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="strategy">
+  <div class="section-badge badge-pattern">Design Pattern #7</div>
+  <h2>Strategy</h2>
+  <p class="section-desc">
+    Encapsule une famille d'algorithmes interchangeables. Dans Arcade, chaque lib graphique est une stratégie d'affichage swappable à runtime.
+  </p>
+  <div class="code-label">strategy.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+
+// Interface stratégie
+class IRenderStrategy {
+public:
+    virtual ~IRenderStrategy() = default;
+    virtual void drawCell(int x, int y, char c) = 0;
+    virtual void clear() = 0;
+    virtual std::string getName() const = 0;
+};
+
+// Stratégies concrètes
+class NCursesStrategy : public IRenderStrategy {
+public:
+    void drawCell(int x, int y, char c) override {
+        std::cout &lt;&lt; "[NCurses] mvaddch(" &lt;&lt; x &lt;&lt; "," &lt;&lt; y &lt;&lt; ",'" &lt;&lt; c &lt;&lt; "')\n";
+    }
+    void clear() override { std::cout &lt;&lt; "[NCurses] clear()\n"; }
+    std::string getName() const override { return "NCurses"; }
+};
+class SDLStrategy : public IRenderStrategy {
+public:
+    void drawCell(int x, int y, char c) override {
+        std::cout &lt;&lt; "[SDL2] SDL_RenderDrawPoint(" &lt;&lt; x &lt;&lt; "," &lt;&lt; y &lt;&lt; ")\n";
+    }
+    void clear() override { std::cout &lt;&lt; "[SDL2] SDL_RenderClear()\n"; }
+    std::string getName() const override { return "SDL2"; }
+};
+
+// Contexte — utilise la stratégie sans la connaître
+class GameRenderer {
+public:
+    void setStrategy(std::unique_ptr&lt;IRenderStrategy&gt; s) {
+        _strategy = std::move(s);
+        std::cout &lt;&lt; "Switched to: " &lt;&lt; _strategy-&gt;getName() &lt;&lt; "\n";
+    }
+    void render(int x, int y, char c) {
+        _strategy-&gt;clear();
+        _strategy-&gt;drawCell(x, y, c);
+    }
+private:
+    std::unique_ptr&lt;IRenderStrategy&gt; _strategy;
+};
+
+int main() {
+    GameRenderer renderer;
+    renderer.setStrategy(std::make_unique&lt;NCursesStrategy&gt;());
+    renderer.render(5, 3, 'O');
+
+    renderer.setStrategy(std::make_unique&lt;SDLStrategy&gt;()); // swap à runtime
+    renderer.render(5, 3, 'O');
+    // Switched to: NCurses
+    // [NCurses] clear()
+    // [NCurses] mvaddch(5,3,'O')
+    // Switched to: SDL2
+    // [SDL2] SDL_RenderClear()
+    // [SDL2] SDL_RenderDrawPoint(5,3)
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="command">
+  <div class="section-badge badge-pattern">Design Pattern #8</div>
+  <h2>Command</h2>
+  <p class="section-desc">
+    Encapsule une action dans un objet. Permet l'historique, l'annulation, et la file d'exécution. Utilisé pour la shell de NanoTekSpice (simulate, display, loop...).
+  </p>
+  <div class="code-label">command.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;map&gt;
+#include &lt;string&gt;
+#include &lt;functional&gt;
+
+// Interface commande
+class ICommand {
+public:
+    virtual ~ICommand() = default;
+    virtual void execute() = 0;
+};
+
+// Simulation d'un circuit simple
+class Circuit {
+public:
+    int tick = 0;
+    void simulate() { ++tick; std::cout &lt;&lt; "  [Circuit] tick " &lt;&lt; tick &lt;&lt; "\n"; }
+    void display()  { std::cout &lt;&lt; "  tick: " &lt;&lt; tick &lt;&lt; "\n  output: 1\n"; }
+};
+
+// Commandes concrètes
+class SimulateCommand : public ICommand {
+public:
+    explicit SimulateCommand(Circuit& c) : _c(c) {}
+    void execute() override { _c.simulate(); }
+private:
+    Circuit& _c;
+};
+class DisplayCommand : public ICommand {
+public:
+    explicit DisplayCommand(Circuit& c) : _c(c) {}
+    void execute() override { _c.display(); }
+private:
+    Circuit& _c;
+};
+
+// Shell — invoker
+class Shell {
+public:
+    Shell(Circuit& c) {
+        _commands["simulate"] = std::make_unique&lt;SimulateCommand&gt;(c);
+        _commands["display"]  = std::make_unique&lt;DisplayCommand&gt;(c);
+    }
+    void run(const std::string& cmd) {
+        auto it = _commands.find(cmd);
+        if (it != _commands.end())
+            it-&gt;second-&gt;execute();
+        else
+            std::cerr &lt;&lt; "Unknown command: " &lt;&lt; cmd &lt;&lt; "\n";
+    }
+private:
+    std::map&lt;std::string, std::unique_ptr&lt;ICommand&gt;&gt; _commands;
+};
+
+int main() {
+    Circuit circuit;
+    Shell shell(circuit);
+
+    shell.run("simulate");
+    shell.run("simulate");
+    shell.run("display");
+    shell.run("simulate");
+    shell.run("display");
+    //   [Circuit] tick 1
+    //   [Circuit] tick 2
+    //   tick: 2
+    //   output: 1
+    //   [Circuit] tick 3
+    //   tick: 3
+    //   output: 1
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="decorator">
+  <div class="section-badge badge-pattern">Design Pattern #9</div>
+  <h2>Decorator</h2>
+  <p class="section-desc">
+    Ajoute dynamiquement des responsabilités à un objet sans modifier sa classe. Dans Raytracer, on peut décorer une primitive pour lui ajouter de la transparence, des textures, etc.
+  </p>
+  <div class="code-label">decorator.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+
+// Composant de base
+class IMaterial {
+public:
+    virtual ~IMaterial() = default;
+    virtual std::string describe() const = 0;
+    virtual float getReflectivity() const = 0;
+};
+
+class FlatColor : public IMaterial {
+public:
+    explicit FlatColor(const std::string& color) : _color(color) {}
+    std::string describe() const override { return "FlatColor(" + _color + ")"; }
+    float getReflectivity() const override { return 0.0f; }
+private:
+    std::string _color;
+};
+
+// Décorateur de base — encapsule un IMaterial
+class MaterialDecorator : public IMaterial {
+public:
+    explicit MaterialDecorator(std::unique_ptr&lt;IMaterial&gt; base)
+        : _base(std::move(base)) {}
+
+protected:
+    std::unique_ptr&lt;IMaterial&gt; _base;
+};
+
+// Décorateur Réflexion
+class Reflective : public MaterialDecorator {
+public:
+    Reflective(std::unique_ptr&lt;IMaterial&gt; base, float r)
+        : MaterialDecorator(std::move(base)), _reflectivity(r) {}
+
+    std::string describe() const override {
+        return "Reflective(" + _base-&gt;describe() + ", r=" + std::to_string(_reflectivity) + ")";
+    }
+    float getReflectivity() const override { return _reflectivity; }
+private:
+    float _reflectivity;
+};
+
+// Décorateur Transparence
+class Transparent : public MaterialDecorator {
+public:
+    Transparent(std::unique_ptr&lt;IMaterial&gt; base, float opacity)
+        : MaterialDecorator(std::move(base)), _opacity(opacity) {}
+
+    std::string describe() const override {
+        return "Transparent(" + _base-&gt;describe() + ", opacity=" + std::to_string(_opacity) + ")";
+    }
+    float getReflectivity() const override { return _base-&gt;getReflectivity(); }
+private:
+    float _opacity;
+};
+
+int main() {
+    // Empiler les décorateurs
+    auto mat = std::make_unique&lt;FlatColor&gt;("red");
+    auto mat2 = std::make_unique&lt;Reflective&gt;(std::move(mat), 0.5f);
+    auto mat3 = std::make_unique&lt;Transparent&gt;(std::move(mat2), 0.3f);
+
+    std::cout &lt;&lt; mat3-&gt;describe() &lt;&lt; "\n";
+    std::cout &lt;&lt; "Reflectivity: " &lt;&lt; mat3-&gt;getReflectivity() &lt;&lt; "\n";
+    // Transparent(Reflective(FlatColor(red), r=0.500000), opacity=0.300000)
+    // Reflectivity: 0.5
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="facade">
+  <div class="section-badge badge-pattern">Design Pattern #10</div>
+  <h2>Facade</h2>
+  <p class="section-desc">
+    Fournit une interface simplifiée à un système complexe. Le Core d'Arcade est une facade : il cache toute la complexité du dlopen, des événements, du loop de jeu.
+  </p>
+  <div class="code-label">facade.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+// Sous-systèmes complexes
+class LibLoader {
+public:
+    void load(const std::string& path) {
+        std::cout &lt;&lt; "[LibLoader] dlopen(" &lt;&lt; path &lt;&lt; ")\n";
+    }
+    void unload() { std::cout &lt;&lt; "[LibLoader] dlclose()\n"; }
+};
+
+class EventSystem {
+public:
+    void init()    { std::cout &lt;&lt; "[Events] init input polling\n"; }
+    int  poll()    { std::cout &lt;&lt; "[Events] polling...\n"; return 0; }
+    void shutdown(){ std::cout &lt;&lt; "[Events] shutdown\n"; }
+};
+
+class Renderer {
+public:
+    void init()   { std::cout &lt;&lt; "[Renderer] init\n"; }
+    void frame()  { std::cout &lt;&lt; "[Renderer] draw frame\n"; }
+    void close()  { std::cout &lt;&lt; "[Renderer] close\n"; }
+};
+
+class ScoreSystem {
+public:
+    void load()   { std::cout &lt;&lt; "[Scores] load from file\n"; }
+    void save()   { std::cout &lt;&lt; "[Scores] save to file\n"; }
+};
+
+// FACADE — interface simple pour tout ce système
+class ArcadeCore {
+public:
+    // Une seule méthode simple pour l'utilisateur
+    void run(const std::string& libPath) {
+        std::cout &lt;&lt; "=== Starting Arcade ===\n";
+        _loader.load(libPath);
+        _scores.load();
+        _events.init();
+        _renderer.init();
+
+        // Game loop simplifié
+        for (int i = 0; i &lt; 2; ++i) {
+            _events.poll();
+            _renderer.frame();
+        }
+
+        _renderer.close();
+        _events.shutdown();
+        _scores.save();
+        _loader.unload();
+        std::cout &lt;&lt; "=== Arcade stopped ===\n";
+    }
+
+private:
+    LibLoader   _loader;
+    EventSystem _events;
+    Renderer    _renderer;
+    ScoreSystem _scores;
+};
+
+int main() {
+    ArcadeCore arcade;
+    arcade.run("./lib/arcade_ncurses.so");
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="adapter">
+  <div class="section-badge badge-pattern">Design Pattern #11</div>
+  <h2>Adapter</h2>
+  <p class="section-desc">
+    Convertit l'interface d'une classe en une autre interface attendue. Permet d'utiliser une lib externe (SDL2, libconfig++) sans coupler le reste du code à elle.
+  </p>
+  <div class="code-label">adapter.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;memory&gt;
+
+// Interface attendue par notre système
+class IConfigParser {
+public:
+    virtual ~IConfigParser() = default;
+    virtual float getFloat(const std::string& key) const = 0;
+    virtual int   getInt(const std::string& key)   const = 0;
+};
+
+// Bibliothèque externe (libconfig++) — interface différente, non modifiable
+class LibConfigPP {
+public:
+    void readFile(const std::string& path) {
+        std::cout &lt;&lt; "[libconfig++] Reading " &lt;&lt; path &lt;&lt; "\n";
+    }
+    double lookupFloat(const std::string& key) const {
+        if (key == "camera.fov") return 72.0;
+        return 0.0;
+    }
+    int lookupInt(const std::string& key) const {
+        if (key == "camera.width")  return 1920;
+        if (key == "camera.height") return 1080;
+        return 0;
+    }
+};
+
+// ADAPTER — adapte LibConfigPP vers IConfigParser
+class LibConfigAdapter : public IConfigParser {
+public:
+    explicit LibConfigAdapter(const std::string& path) {
+        _lib.readFile(path);
+    }
+    float getFloat(const std::string& key) const override {
+        return static_cast&lt;float&gt;(_lib.lookupFloat(key));
+    }
+    int getInt(const std::string& key) const override {
+        return _lib.lookupInt(key);
+    }
+
+private:
+    LibConfigPP _lib;
+};
+
+// Client — utilise IConfigParser, ne sait pas que c'est libconfig++ dessous
+void buildScene(const IConfigParser& config) {
+    float fov   = config.getFloat("camera.fov");
+    int   width = config.getInt("camera.width");
+    int   height= config.getInt("camera.height");
+    std::cout &lt;&lt; "Scene: " &lt;&lt; width &lt;&lt; "x" &lt;&lt; height &lt;&lt; " fov=" &lt;&lt; fov &lt;&lt; "\n";
+}
+
+int main() {
+    LibConfigAdapter adapter("scene.cfg");
+    buildScene(adapter);
+    // [libconfig++] Reading scene.cfg
+    // Scene: 1920x1080 fov=72
+}
+</code></pre>
+</section>
+
+<hr>
+
+<section id="composite">
+  <div class="section-badge badge-pattern">Design Pattern #12</div>
+  <h2>Composite</h2>
+  <p class="section-desc">
+    Compose des objets en arborescences. Traite un objet unique et un groupe d'objets de façon identique. Dans NanoTekSpice, un chipset composite peut contenir plusieurs gates.
+  </p>
+  <div class="code-label">composite.cpp — copiable et fonctionnel</div>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+#include &lt;vector&gt;
+#include &lt;string&gt;
+
+// Composant de base (feuille ou composite)
+class ILogicGate {
+public:
+    virtual ~ILogicGate() = default;
+    virtual int  compute(int a, int b) const = 0;
+    virtual void describe(int depth = 0) const = 0;
+};
+
+// Feuilles — gates simples
+class AndGate : public ILogicGate {
+public:
+    int  compute(int a, int b) const override { return a &amp; b; }
+    void describe(int depth) const override {
+        std::cout &lt;&lt; std::string(depth*2, ' ') &lt;&lt; "AND\n";
+    }
+};
+class NotGate : public ILogicGate {
+public:
+    int  compute(int a, int b) const override { return !a; }
+    void describe(int depth) const override {
+        std::cout &lt;&lt; std::string(depth*2, ' ') &lt;&lt; "NOT\n";
+    }
+};
+
+// Composite — chipset contenant plusieurs gates
+class Chipset : public ILogicGate {
+public:
+    explicit Chipset(const std::string& name) : _name(name) {}
+
+    void addGate(std::unique_ptr&lt;ILogicGate&gt; gate) {
+        _gates.push_back(std::move(gate));
+    }
+
+    // Propage vers tous les sous-composants
+    int compute(int a, int b) const override {
+        int result = a;
+        for (const auto&amp; gate : _gates)
+            result = gate-&gt;compute(result, b);
+        return result;
+    }
+    void describe(int depth = 0) const override {
+        std::cout &lt;&lt; std::string(depth*2, ' ') &lt;&lt; "Chipset[" &lt;&lt; _name &lt;&lt; "]\n";
+        for (const auto&amp; gate : _gates)
+            gate-&gt;describe(depth + 1);
+    }
+
+private:
+    std::string _name;
+    std::vector&lt;std::unique_ptr&lt;ILogicGate&gt;&gt; _gates;
+};
+
+int main() {
+    // Chipset 4081 = 4× AND gates
+    auto chip4081 = std::make_unique&lt;Chipset&gt;("4081");
+    chip4081-&gt;addGate(std::make_unique&lt;AndGate&gt;());
+    chip4081-&gt;addGate(std::make_unique&lt;AndGate&gt;());
+    chip4081-&gt;addGate(std::make_unique&lt;AndGate&gt;());
+    chip4081-&gt;addGate(std::make_unique&lt;AndGate&gt;());
+
+    chip4081-&gt;describe();
+    std::cout &lt;&lt; "compute(1,1) = " &lt;&lt; chip4081-&gt;compute(1, 1) &lt;&lt; "\n";
+    std::cout &lt;&lt; "compute(1,0) = " &lt;&lt; chip4081-&gt;compute(1, 0) &lt;&lt; "\n";
+    // Chipset[4081]
+    //   AND
+    //   AND
+    //   AND
+    //   AND
+    // compute(1,1) = 1
+    // compute(1,0) = 0
+}
+</code></pre>
+</section>
+
+</main>
+
+<script>
+  hljs.highlightAll();
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -75% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
